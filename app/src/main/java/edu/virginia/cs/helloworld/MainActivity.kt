@@ -69,6 +69,20 @@ private fun MainActivityScreen(
     val bucketItems by viewModel.bucketListState.collectAsState()
     val context = LocalContext.current
 
+    val createLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val name = result.data?.getStringExtra("name")
+            val dueDate = result.data?.getStringExtra("dueDate")
+
+            if (name != null && dueDate != null) {
+                    println("we got here")
+//                viewModel.addBucketItem(name, dueDate)
+            }
+        }
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Row {
             Text(
@@ -102,7 +116,7 @@ private fun MainActivityScreen(
                     context,
                     CreateActivity::class.java
                 )
-                context.startActivity(createIntent)
+                createLauncher.launch(createIntent)
             }) {
                 Icon(
                     Icons.TwoTone.Add,

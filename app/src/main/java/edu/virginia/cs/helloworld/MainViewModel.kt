@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.update
 import java.util.Date
 
 data class MainUIState(
-    val bucketList: List<BucketItem> = listOf()
+    val bucketList: List<BucketItem> = listOf(BucketItem("Test", Date()))
 )
 
 class MainViewModel: ViewModel() {

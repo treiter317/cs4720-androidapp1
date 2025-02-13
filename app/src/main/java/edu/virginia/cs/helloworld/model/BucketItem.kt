@@ -1,7 +1,5 @@
 package edu.virginia.cs.helloworld.model
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
 import java.util.Date
 
 data class BucketItem(

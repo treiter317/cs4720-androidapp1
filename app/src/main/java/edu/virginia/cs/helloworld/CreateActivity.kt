@@ -1,5 +1,6 @@
 package edu.virginia.cs.helloworld
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +52,6 @@ import java.util.TimeZone
 class CreateActivity : ComponentActivity() {
 
     private val createViewModel:CreateViewModel by viewModels<CreateViewModel>()
-    private val mainViewModel:MainViewModel by viewModels<MainViewModel>()
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,22 +60,26 @@ class CreateActivity : ComponentActivity() {
         setContent {
             CreateActivityContent(
                 createViewModel = createViewModel,
-                mainViewModel = mainViewModel,
-                onCreate = {
-                    finish() // Close the activity after creating the task
+                onSave = { name, dueDate ->
+                    val result = Intent().apply {
+                        putExtra("name", name)
+                        putExtra("dueDate", dueDate)
+                    }
+                    setResult(RESULT_OK, result)
+                    finish()
                 },
                 onBack = {
-                    finish() // Close the activity when back is clicked
+                    finish()
                 }
             )
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun CreateActivityContent(
         createViewModel: CreateViewModel,
-        mainViewModel: MainViewModel,
-        onCreate: () -> Unit = {},
+        onSave: (String, Date) -> Unit,
         onBack: () -> Unit = {}
     ) {
         val taskName by createViewModel.taskName.collectAsState()
@@ -85,17 +90,34 @@ class CreateActivity : ComponentActivity() {
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            // Task Name TextField
+            Text(
+                text = "Create a New Bucket List Item!"
+            )
             OutlinedTextField(
                 value = taskName,
-                onValueChange = { createViewModel.updateTaskName(it) },
+                onValueChange = {
+                    createViewModel.updateTaskName(it)
+                    println("updated name: ;" + createViewModel.taskName.value)
+                                },
                 label = { Text("Task Name") },
                 modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            DatePickerDocked(onDateChange = {createViewModel.updateDueDate(it)})
+            val datePickerState = rememberDatePickerState(
+                initialSelectedDateMillis = dueDate.time
+            )
+            DatePicker(
+                state = datePickerState,
+                showModeToggle = false
+            )
+            LaunchedEffect(datePickerState.selectedDateMillis) {
+                datePickerState.selectedDateMillis?.let {
+                    createViewModel.updateDueDate(Date(it))
+                }
+                println(createViewModel.dueDate.value)
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -103,8 +125,7 @@ class CreateActivity : ComponentActivity() {
                 TextButton(
                     modifier = Modifier.background(colorScheme.primaryContainer),
                     onClick = {
-                        mainViewModel.addBucketItem(taskName, dueDate)
-                        onCreate()
+                        onSave(taskName, dueDate)
                     })
                 {
                     Text("Create")
@@ -116,63 +137,6 @@ class CreateActivity : ComponentActivity() {
             ) {
                 Text("Back")
             }
-        }
-    }
-
-    @OptIn(ExperimentalMaterial3Api::class)
-    @Composable
-    fun DatePickerDocked(onDateChange: (Date) -> Unit) {
-        var showDatePicker by remember { mutableStateOf(false) }
-        val datePickerState = rememberDatePickerState()
-        val selectedDate = datePickerState.selectedDateMillis?.let {
-            convertMillisToDate(it)
-        } ?: ""
-
-        Box(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedTextField(
-                value = selectedDate,
-                onValueChange = {  },
-                label = { Text("DOB") },
-                readOnly = true,
-                trailingIcon = {
-                    IconButton(onClick = { showDatePicker = !showDatePicker }) {
-                        Icon(
-                            imageVector = Icons.Default.DateRange,
-                            contentDescription = "Select date"
-                        )
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-            )
-
-            if (showDatePicker) {
-                Popup(
-                    onDismissRequest = { showDatePicker = false },
-                    alignment = Alignment.TopStart
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .offset(y = 64.dp)
-                            .shadow(elevation = 4.dp)
-                            .background(colorScheme.surface)
-                            .padding(16.dp)
-                    ) {
-                        DatePicker(
-                            state = datePickerState,
-                            showModeToggle = false
-                        )
-                    }
-                }
-            }
-        }
-        datePickerState.selectedDateMillis?.let {
-            val newDate = Date(it)
-            onDateChange(newDate)
         }
     }
 
