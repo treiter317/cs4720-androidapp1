@@ -68,28 +68,27 @@ private fun MainActivityScreen(
 ) {
     val bucketItems by viewModel.bucketListState.collectAsState()
     val context = LocalContext.current
-    val detailLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            viewModel.refreshCounters()
-        }
-    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        Row {
+            Text(
+                text = "Welcome to Your Personal Bucket List!",
+            )
+        }
         LazyColumn(modifier = Modifier.weight(1f)) {
             itemsIndexed(bucketItems.bucketList) { index, bucketItem ->
                 ItemCard(
                     bucketItem = bucketItem,
                     onDeleteClick = { viewModel.deleteBucketItem(index) },
+                    viewModel = viewModel,
                     onDetail = {
                         val detailIntent = Intent(
                             context,
                             DetailActivity::class.java
                         ).apply {
-                            putExtra("id", counter.id)
+                            putExtra("id", bucketItem.id)
                         }
-                        detailLauncher.launch(detailIntent)
+                        context.startActivity(detailIntent)
                     }
                 )
             }
@@ -98,7 +97,13 @@ private fun MainActivityScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center
         ) {
-            IconButton({ viewModel.addBucketItem("Do something on grounds", Date()) }) {
+            IconButton(onClick = {
+                val createIntent = Intent(
+                    context,
+                    CreateActivity::class.java
+                )
+                context.startActivity(createIntent)
+            }) {
                 Icon(
                     Icons.TwoTone.Add,
                     contentDescription = "add bucket list item",
