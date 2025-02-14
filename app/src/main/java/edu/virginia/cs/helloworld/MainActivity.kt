@@ -13,10 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -69,16 +67,32 @@ private fun MainActivityScreen(
     val bucketItems by viewModel.bucketListState.collectAsState()
     val context = LocalContext.current
 
+    val detailLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val id = result.data?.getIntExtra("id", -1)
+            val name = result.data?.getStringExtra("name")
+            val dueDate = result.data?.getLongExtra("dueDate", -1L)
+            val completed = result.data?.getBooleanExtra("completed", false)
+            val completedDate = result.data?.getLongExtra("completedDate", -1L)
+
+            if (id != null && name != null && name != "" && dueDate != null && dueDate != -1L && completed != null) {
+                viewModel.updateBucketItem(id, name, Date(dueDate), completed,
+                    completedDate?.let { Date(it) })
+            }
+        }
+    }
+
     val createLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val name = result.data?.getStringExtra("name")
-            val dueDate = result.data?.getStringExtra("dueDate")
+            val dueDate = result.data?.getLongExtra("dueDate", -1L)
 
-            if (name != null && dueDate != null) {
-                    println("we got here")
-//                viewModel.addBucketItem(name, dueDate)
+            if (name != null && name != "" && dueDate != null && dueDate != -1L) {
+                viewModel.addBucketItem(name, Date(dueDate))
             }
         }
     }
@@ -100,9 +114,14 @@ private fun MainActivityScreen(
                             context,
                             DetailActivity::class.java
                         ).apply {
+                            // I saw online that you can make an object @parcelize (can be passed through) but couldn't figure it out easily
                             putExtra("id", bucketItem.id)
+                            putExtra("name", bucketItem.name)
+                            putExtra("dueDate", bucketItem.dueDate.time)
+                            putExtra("completed", bucketItem.completed)
+                            putExtra("completedDate", bucketItem.completedDate?.time)
                         }
-                        context.startActivity(detailIntent)
+                        detailLauncher.launch(detailIntent)
                     }
                 )
             }
