@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,8 +26,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import edu.virginia.cs.helloworld.ui.theme.HelloWorldTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,20 +47,22 @@ class CreateActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            CreateActivityContent(
-                createViewModel = createViewModel,
-                onSave = { name, dueDate ->
-                    val result = Intent().apply {
-                        putExtra("name", name)
-                        putExtra("dueDate", dueDate.time)
+            HelloWorldTheme {
+                CreateActivityContent(
+                    createViewModel = createViewModel,
+                    onSave = { name, dueDate ->
+                        val result = Intent().apply {
+                            putExtra("name", name)
+                            putExtra("dueDate", dueDate.time)
+                        }
+                        setResult(RESULT_OK, result)
+                        finish()
+                    },
+                    onBack = {
+                        finish()
                     }
-                    setResult(RESULT_OK, result)
-                    finish()
-                },
-                onBack = {
-                    finish()
-                }
-            )
+                )
+            }
         }
     }
 
@@ -72,20 +81,39 @@ class CreateActivity : ComponentActivity() {
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            Text(
-                text = "Create a New Bucket List Item!"
-            )
-            OutlinedTextField(
-                value = taskName,
-                onValueChange = { createViewModel.updateTaskName(it) },
-                label = { Text("Task Name") },
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row (
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+                ) {
+                Text(
+                    text = "Create a New Bucket List Item!",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row (
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+
+                ) {
+                OutlinedTextField(
+                    value = taskName,
+                    onValueChange = { createViewModel.updateTaskName(it) },
+                    label = { Text("Task Name") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             val datePickerState = rememberDatePickerState(
-                initialSelectedDateMillis = dueDate.time - 86_400_000L
+                initialSelectedDateMillis = dueDate.time
             )
             DatePicker(
                 state = datePickerState,
@@ -101,29 +129,34 @@ class CreateActivity : ComponentActivity() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row {
+            Row (
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 TextButton(
-                    modifier = Modifier.background(colorScheme.primaryContainer),
+                    modifier = Modifier.background(colorScheme.secondary),
                     onClick = {
                         onSave(taskName, dueDate)
                     })
                 {
-                    Text("Create")
+                    Text(
+                        text = "Create",
+                        color = Color.Black
+                    )
+                }
+                TextButton(
+                    modifier = Modifier.background(colorScheme.tertiary),
+                    onClick = onBack
+                ) {
+                    Text(
+                        text = "Back",
+                        color = Color.Black
+                    )
                 }
             }
-            TextButton(
-                modifier = Modifier.background(colorScheme.primaryContainer),
-                onClick = onBack
-            ) {
-                Text("Back")
-            }
-        }
-    }
 
-    private fun convertMillisToDate(millis: Long): String {
-        val formatter = SimpleDateFormat("MM/dd/yyyy", Locale.getDefault())
-        formatter.timeZone = TimeZone.getDefault()
-        return formatter.format(Date(millis))
+        }
     }
 
 
